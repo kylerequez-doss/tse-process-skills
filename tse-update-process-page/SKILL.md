@@ -18,7 +18,7 @@ Changes the sections the user picks on **one** existing process page and leaves 
 ## Tools
 
 Load the deferred Notion tools first:
-`ToolSearch` → `select:mcp__claude_ai_Notion__notion-fetch,mcp__claude_ai_Notion__notion-update-page`
+`ToolSearch` → `select:mcp__claude_ai_Notion__notion-fetch,mcp__claude_ai_Notion__notion-update-page,mcp__claude_ai_Notion__notion-get-self`
 
 ## Fields and sections (template order)
 
@@ -40,8 +40,8 @@ Load the deferred Notion tools first:
 Grey placeholders are the template's own text wrapped in `<span color="gray">…</span>`.
 
 Every page also has two maintained blocks that aren't user fields:
-- **Document info table** at the top (Team / Last updated / Walkthrough video). Set `Last updated` to today on every update, and set `Walkthrough video` to `Included` or `Missing` when the video changes.
-- **Revision history** table at the end, after `---`. Add one row per update.
+- **Document info table** at the top (Team / Created / Last updated / Walkthrough video). Never change `Created`; if the row is missing, add it after Team using the date of the first Revision history row. Set `Last updated` to today on every update, and set `Walkthrough video` to `Included` or `Missing` when the video changes.
+- **Revision history** table at the end, after `---`, with columns Date / Change / Changed by. Add one row per update. `Changed by` is always a mention of the person who made the change.
 
 Fetched tables come back with each cell on its own lines (`<td>\nText\n</td>`). Copy that exact form into `old_str`. For a new row, `new_str` can use the compact `<td>Text</td>` form.
 
@@ -49,7 +49,7 @@ Older pages may still use the previous layout (`## When to use it`, `## Who does
 
 ## Steps
 
-1. **Read the index and template.** `notion-fetch` both. Collect the process pages under `## Processes` (title + URL). If the template's sections differ from the table above, follow the template and tell the user this skill file needs updating.
+1. **Read the index and template, and identify the user.** `notion-fetch` both, and call `notion-get-self` for the user's id (used in Revision history as `<mention url="user://{user_id}" />`). If `notion-get-self` fails, ask the user for their name with `AskUserQuestion` and write it as plain text. Collect the process pages under `## Processes` (title + URL). If the template's sections differ from the table above, follow the template and tell the user this skill file needs updating.
 
 2. **Pick the page.** If the user named the process (args or conversation), match it against the list and offer it as the first option. Otherwise ask with `AskUserQuestion`:
    - Up to 3 process titles as options (the ones the user most likely means, or the most recent), plus `Cancel`. The question text says: "Not listed? Type the title in Other."
@@ -83,7 +83,7 @@ Older pages may still use the previous layout (`## When to use it`, `## Who does
    - A field that was **empty and is now filled**: insert its section in template order. Anchor the `old_str` on the next section that does exist (e.g. replace `## Procedure` with `## Prerequisites\n\n- [ ] …\n\n## Procedure`). A cleared `Does not apply to` row that is filled again goes back in as the second row of the Scope table.
    - Clearing a section: replace its text with an empty string, or with the placeholder for required fields.
    - **Document info:** in the same `update_content` call, set the `Last updated` cell to today, and the `Walkthrough video` cell to `Included` / `Missing` if the video changed.
-   - **Revision history:** in the same call, add a row after the last row of the Revision history table: `<tr>\n<td>{YYYY-MM-DD}</td>\n<td>Updated {field list}</td>\n<td>Via /tse-update-process-page</td>\n</tr>`. Anchor `old_str` on the last row's exact fetched text plus the closing `</table>`. If the page has no Revision history, add the template's `---`, `## Revision history` heading and table at the end.
+   - **Revision history:** in the same call, add a row after the last row of the Revision history table: `<tr>\n<td>{YYYY-MM-DD}</td>\n<td>Updated {field list}</td>\n<td><mention url="user://{user_id}" /></td>\n</tr>`. Anchor `old_str` on the last row's exact fetched text plus the closing `</table>`. If the page has no Revision history, add the template's `---`, `## Revision history` heading and table at the end. If the table still has the old `Who / why` header, rename it to `Changed by`.
    - Use the syntax the page already uses (callouts, `<video source="…">caption</video>`, `<mention url="…">` for links to other process pages). For anything new, read `notion://docs/notion-flavored-markdown-spec` first.
    - If Notion reports an unmatched `old_str`, re-fetch the page and retry once with the fresh text. If it fails again, stop and say which section didn't change.
 
@@ -95,6 +95,7 @@ Older pages may still use the previous layout (`## When to use it`, `## Who does
 
 - One page per run.
 - Change only the selected fields. Don't reword, reorder or "tidy" anything else on the page.
+- Every Revision history row names the person who made the change. Never leave Changed by empty.
 - Use only what the user gave. Don't invent steps, roles or links.
 - Never delete the page, and never edit the template or the index content. Renaming a page through its title is fine.
 - If the page isn't under `## Processes` on the index, stop and ask: it may be the template or something else.

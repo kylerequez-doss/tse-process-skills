@@ -18,17 +18,19 @@ Turns the user's input into one process page that follows the baseline template 
 ## Tools
 
 The Notion tools are deferred. Load them first:
-`ToolSearch` → `select:mcp__claude_ai_Notion__notion-fetch,mcp__claude_ai_Notion__notion-create-pages,mcp__claude_ai_Notion__notion-update-page`
+`ToolSearch` → `select:mcp__claude_ai_Notion__notion-fetch,mcp__claude_ai_Notion__notion-create-pages,mcp__claude_ai_Notion__notion-update-page,mcp__claude_ai_Notion__notion-get-self`
 
 ## Steps
 
 1. **Read the template.** `notion-fetch` the baseline template. If its sections differ from the field list below, follow the template, not this file, and tell the user the skill needs updating.
 
-2. **Read the index.** `notion-fetch` the index page. Note the existing process pages (titles + URLs) so you can:
+2. **Identify who is making the change.** Call `notion-get-self` and keep the user's id. They are written into Revision history as `<mention url="user://{user_id}" />`. Every row must name a person: if `notion-get-self` fails, ask the user for their name with `AskUserQuestion` and write it as plain text.
+
+3. **Read the index.** `notion-fetch` the index page. Note the existing process pages (titles + URLs) so you can:
    - stop if a process with the same or a near-identical title already exists, and ask whether to update that page instead;
    - turn related-process names into page mentions.
 
-3. **Collect the fields interactively with `AskUserQuestion`.** Don't ask in plain chat text. Prompt for **every** field, at most 4 questions per call, in 3 rounds (order below). The user types a value through the built-in "Other" box, or picks a preset option. **Every field can be left empty**, except the title.
+4. **Collect the fields interactively with `AskUserQuestion`.** Don't ask in plain chat text. Prompt for **every** field, at most 4 questions per call, in 3 rounds (order below). The user types a value through the built-in "Other" box, or picks a preset option. **Every field can be left empty**, except the title.
 
    Option sets (each question needs 2–4 options; "Other" is added automatically for free text):
    - **Title:** options are 2–3 suggested titles if the user gave any hint (args or conversation), otherwise `"How to …" (type it in Other)` and `Cancel`. If they pick Cancel, stop.
@@ -72,10 +74,10 @@ The Notion tools are deferred. Load them first:
 
    If the user pasted rough notes, draft the fields from them, then show the draft in a short table and ask them to confirm before you create anything.
 
-4. **Check the video.** For a YouTube link, check that it exists:
+5. **Check the video.** For a YouTube link, check that it exists:
    `curl -s -o /dev/null -w "%{http_code}" "https://www.youtube.com/oembed?url=<url>&format=json"`. A result of 200 means it's OK. Anything else: tell the user and use the Required callout instead. For other hosts, a quick `curl -sI` that returns 2xx/3xx is enough. A 403 means Notion won't be able to play it either.
 
-5. **Create the page** with `notion-create-pages`:
+6. **Create the page** with `notion-create-pages`:
    - `parent`: `{"type":"page_id","page_id":"42bf16c5ee3681988dd6f2e9182dc036"}`
    - `position`: `{"type":"before_content","anchor":"## Templates"}`
    - `icon`: the emoji. `properties.title`: the title.
@@ -91,6 +93,10 @@ The Notion tools are deferred. Load them first:
    <tr>
    <td>Team</td>
    <td>Technical Support Engineering (TSE)</td>
+   </tr>
+   <tr>
+   <td>Created</td>
+   <td>{today}</td>
    </tr>
    <tr>
    <td>Last updated</td>
@@ -178,25 +184,26 @@ The Notion tools are deferred. Load them first:
    <tr>
    <td>Date</td>
    <td>Change</td>
-   <td>Who / why</td>
+   <td>Changed by</td>
    </tr>
    <tr>
    <td>{today}</td>
    <td>Page created</td>
-   <td>Via /tse-create-process-page</td>
+   <td><mention url="user://{user_id}" /></td>
    </tr>
    </table>
    ```
 
    Table cells are inline only: use `<br />` for line breaks inside a cell. Before writing anything beyond this skeleton, read `notion://docs/notion-flavored-markdown-spec` (via `notion-fetch`). Don't invent syntax.
 
-6. **Verify.** `notion-fetch` the index and confirm that the new page sits under `## Processes`, before `## Templates`. If it landed anywhere else, tell the user. Don't try to move blocks by rewriting the index.
+7. **Verify.** `notion-fetch` the index and confirm that the new page sits under `## Processes`, before `## Templates`. If it landed anywhere else, tell the user. Don't try to move blocks by rewriting the index.
 
-7. **Report** in 3–5 lines: the new page's raw URL, the index's raw URL, which optional sections were left out, and whether the video is missing. Write raw URLs, not only markdown links (the user's terminal can't open links).
+8. **Report** in 3–5 lines: the new page's raw URL, the index's raw URL, which optional sections were left out, and whether the video is missing. Write raw URLs, not only markdown links (the user's terminal can't open links).
 
 ## Rules
 
 - One process per run. If the user lists several, create them one at a time and confirm each draft.
 - Don't edit the template or other process pages from this skill. To change an existing process, update that page instead (ask first).
+- Every Revision history row names the person who made the change. Never leave Changed by empty.
 - Use only the facts the user gave. Mark gaps as missing. Don't fill them with plausible-sounding steps.
 - If the index or template IDs no longer resolve, stop and ask where the library moved.

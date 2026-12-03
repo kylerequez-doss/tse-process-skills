@@ -56,6 +56,6 @@ The skills folder links to the clone, so pulling updates the skills:
 
 ## Process page layout
 
-Document info (team, last updated, video status) → Purpose → Scope (applies when / does not apply to) → Roles and responsibilities → Prerequisites → Procedure (+ decision points) → Walkthrough video → Known issues → References → Revision history.
+Document info (team, created, last updated, video status) → Purpose → Scope (applies when / does not apply to) → Roles and responsibilities → Prerequisites → Procedure (+ decision points) → Walkthrough video → Known issues → References → Revision history (date, change, and who made it).
 
 The live layout comes from the **Process Template (Baseline)** page in Notion. If the template changes, the skill follows the template and tells you that the skill file needs updating.
