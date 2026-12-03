@@ -9,13 +9,45 @@ Claude Code skills for the **TSE Process Library** in Notion. The library is a s
 
 ## Install
 
+Run the commands on the system **where Claude Code runs**. If you use Claude Code inside WSL, use the WSL commands. If you use it in PowerShell or the Claude desktop app on Windows, use the Windows commands.
+
+You need Git first (check with `git --version`):
+
+- **macOS:** `xcode-select --install`
+- **Linux / WSL (Ubuntu):** `sudo apt install git`
+- **Windows:** `winget install --id Git.Git -e` (Claude Code on Windows needs Git for Windows anyway)
+
+### macOS, Linux and WSL (Terminal)
+
 ```bash
-git clone git@github.com:kylerequez-doss/tse-process-skills.git ~/tse-process-skills
-ln -s ~/tse-process-skills/tse-create-process-page ~/.claude/skills/tse-create-process-page
-ln -s ~/tse-process-skills/tse-update-process-page ~/.claude/skills/tse-update-process-page
+git clone https://github.com/kylerequez-doss/tse-process-skills.git ~/tse-process-skills
+mkdir -p ~/.claude/skills
+ln -sfn ~/tse-process-skills/tse-create-process-page ~/.claude/skills/tse-create-process-page
+ln -sfn ~/tse-process-skills/tse-update-process-page ~/.claude/skills/tse-update-process-page
 ```
 
-Restart Claude Code (or open a new session), then run `/tse-create-process-page`.
+### Windows (PowerShell)
+
+```powershell
+git clone https://github.com/kylerequez-doss/tse-process-skills.git "$HOME\tse-process-skills"
+New-Item -ItemType Directory -Force -Path "$HOME\.claude\skills" | Out-Null
+foreach ($s in "tse-create-process-page", "tse-update-process-page") {
+  New-Item -ItemType Junction -Path "$HOME\.claude\skills\$s" -Target "$HOME\tse-process-skills\$s"
+}
+```
+
+This uses directory junctions, which need no admin rights or Developer Mode.
+
+### Then
+
+Restart Claude Code (or open a new session) and type `/tse-` to check that both skills show up.
+
+### Getting updates
+
+The skills folder links to the clone, so pulling updates the skills:
+
+- macOS / Linux / WSL: `git -C ~/tse-process-skills pull`
+- Windows: `git -C "$HOME\tse-process-skills" pull`
 
 ## Requirements
 
