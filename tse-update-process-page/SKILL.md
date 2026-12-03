@@ -1,6 +1,6 @@
 ---
 name: tse-update-process-page
-description: Update an existing process page in the TSE Process Library in Notion. Lists the process pages from the library index, lets the user pick one, asks which template fields to change, asks for each new value interactively, shows a before → after draft, then rewrites only those sections and adds a change-log entry. Use when the user says /tse-update-process-page, "update a TSE process", "edit the process page", "change the steps / video / owner of <process>", or wants to fix or refresh a page created by /tse-create-process-page.
+description: Update an existing process page in the TSE Process Library in Notion. Lists the process pages from the library index, lets the user pick one, asks which template fields to change, asks for each new value interactively, shows a before → after draft, then rewrites only those sections and adds a revision-history row. Use when the user says /tse-update-process-page, "update a TSE process", "edit the process page", "change the procedure / video / roles of <process>", or wants to fix or refresh a page created by /tse-create-process-page.
 ---
 
 # Update a TSE process page
@@ -26,18 +26,26 @@ Load the deferred Notion tools first:
 |---|---|---|---|
 | 1 | Title | page title property (`update_properties`) | not allowed |
 | 2 | Icon | page icon | remove icon (`"none"`) |
-| 3 | Purpose | `## Purpose` body | gray placeholder (required) |
-| 4 | Trigger | `- **Trigger:**` line under `## When to use it` | gray placeholder (required) |
-| 5 | Not for | `- **Not for:**` line under `## When to use it` | remove the line |
-| 6 | Who does it | `## Who does it` table | remove the section |
-| 7 | Before you start | `## Before you start` checklist | remove the section |
-| 8 | Steps | numbered list under `## Steps` | gray placeholder (required) |
-| 9 | Decision points | ⚠️ yellow callout right after the Steps list | remove the callout |
-| 10 | Walkthrough video | `## 🎥 Walkthrough video` body | template's blue "Required" callout (the section always stays) |
-| 11 | Gotchas | `## Gotchas` bullets | remove the section |
-| 12 | Related links | `## Related links` bullets | remove the section |
+| 3 | Purpose | `## Purpose` body | grey placeholder (required) |
+| 4 | Applies when | `Applies when` row of the `## Scope` table | grey placeholder in the cell (required) |
+| 5 | Does not apply to | `Does not apply to` row of the `## Scope` table | remove the row |
+| 6 | Roles and responsibilities | `## Roles and responsibilities` table (header row + one row per role) | remove the section |
+| 7 | Prerequisites | `## Prerequisites` checklist | remove the section |
+| 8 | Procedure | numbered list under `## Procedure` | grey placeholder (required) |
+| 9 | Decision points | ⚠️ yellow callout right after the Procedure list | remove the callout |
+| 10 | Walkthrough video | `## Walkthrough video` body | template's blue "Required" callout (the section always stays) |
+| 11 | Known issues | `## Known issues` bullets | remove the section |
+| 12 | References | `## References` bullets | remove the section |
 
-Gray placeholders are the template's own text wrapped in `<span color="gray">…</span>`.
+Grey placeholders are the template's own text wrapped in `<span color="gray">…</span>`.
+
+Every page also has two maintained blocks that aren't user fields:
+- **Document info table** at the top (Team / Last updated / Walkthrough video). Set `Last updated` to today on every update, and set `Walkthrough video` to `Included` or `Missing` when the video changes.
+- **Revision history** table at the end, after `---`. Add one row per update.
+
+Fetched tables come back with each cell on its own lines (`<td>\nText\n</td>`). Copy that exact form into `old_str`. For a new row, `new_str` can use the compact `<td>Text</td>` form.
+
+Older pages may still use the previous layout (`## When to use it`, `## Who does it`, `## Before you start`, `## Steps`, `## 🎥 Walkthrough video`, `## Gotchas`, `## Related links`, grey change-log line). If you find one, tell the user and offer to move it to the current template layout first, keeping all its content.
 
 ## Steps
 
@@ -50,17 +58,17 @@ Gray placeholders are the template's own text wrapped in `<span color="gray">…
 3. **Read the page.** `notion-fetch` the chosen page. Record the current value of every field in the table, or "empty" for sections that aren't there. Keep the exact fetched text of each section: you need it as `old_str` later. Note any blocks that aren't part of the template (e.g. a 🧪 dummy banner). They must survive untouched.
 
 4. **Pick the fields to change.** One `AskUserQuestion` call with three **multiSelect** questions:
-   - "Basics": Title · Icon · Purpose · Trigger
-   - "Who & how": Not for · Who does it · Before you start · Steps
-   - "Extras": Decision points · Walkthrough video · Gotchas · Related links
+   - "Basics": Title · Icon · Purpose · Applies when
+   - "Who & how": Does not apply to · Roles and responsibilities · Prerequisites · Procedure
+   - "Extras": Decision points · Walkthrough video · Known issues · References
 
    Each option's description shows the current value, shortened to about 60 characters, or "empty". Selecting nothing in all three means stop: nothing changes.
 
 5. **Ask for the new values.** For the selected fields only, at most 4 questions per call, in template order. The options for each field:
    - `Keep current` (description: the current value). Lets the user back out of that field.
    - `Clear`: the "When cleared" behavior from the table. Not offered for Title.
-   - For **list fields** (Before you start, Steps, Gotchas, Related links), the question text says: "Type the full new list in Other, separated by `;`. Start with `+` to add items to the end of the current list instead."
-   - For **Who does it**, use the format `Role: responsibility; Role: responsibility`. `+` appends rows.
+   - For **list fields** (Prerequisites, Procedure, Known issues, References), the question text says: "Type the full new list in Other, separated by `;`. Start with `+` to add items to the end of the current list instead."
+   - For **Roles and responsibilities**, use the format `Role: responsibility; Role: responsibility`. `+` appends rows.
    - For **Walkthrough video**, type a URL in Other.
    - For **Icon**, type one emoji in Other, or choose `Pick one for me`.
    - Everything else: type the new text in Other.
@@ -72,9 +80,10 @@ Gray placeholders are the template's own text wrapped in `<span color="gray">…
 8. **Apply.**
    - Title and icon: `notion-update-page` with `command: "update_properties"` (title in `properties.title`, icon in `icon`).
    - Content: **one** `notion-update-page` call with `command: "update_content"` and one `content_updates` entry per changed section. `old_str` is the section's exact fetched text, from its heading up to the next heading. `new_str` is the rewritten section. Never use `replace_content`.
-   - A field that was **empty and is now filled**: insert its section in template order. Anchor the `old_str` on the next section that does exist (e.g. replace `## Steps` with `## Before you start\n\n- [ ] …\n\n## Steps`).
+   - A field that was **empty and is now filled**: insert its section in template order. Anchor the `old_str` on the next section that does exist (e.g. replace `## Procedure` with `## Prerequisites\n\n- [ ] …\n\n## Procedure`). A cleared `Does not apply to` row that is filled again goes back in as the second row of the Scope table.
    - Clearing a section: replace its text with an empty string, or with the placeholder for required fields.
-   - **Change log:** append `; {YYYY-MM-DD} — updated {field list} — via /tse-update-process-page` to the existing gray change-log line. If the page has no change-log line, add the template's `---` and change-log line at the end.
+   - **Document info:** in the same `update_content` call, set the `Last updated` cell to today, and the `Walkthrough video` cell to `Included` / `Missing` if the video changed.
+   - **Revision history:** in the same call, add a row after the last row of the Revision history table: `<tr>\n<td>{YYYY-MM-DD}</td>\n<td>Updated {field list}</td>\n<td>Via /tse-update-process-page</td>\n</tr>`. Anchor `old_str` on the last row's exact fetched text plus the closing `</table>`. If the page has no Revision history, add the template's `---`, `## Revision history` heading and table at the end.
    - Use the syntax the page already uses (callouts, `<video source="…">caption</video>`, `<mention url="…">` for links to other process pages). For anything new, read `notion://docs/notion-flavored-markdown-spec` first.
    - If Notion reports an unmatched `old_str`, re-fetch the page and retry once with the fresh text. If it fails again, stop and say which section didn't change.
 

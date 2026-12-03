@@ -24,6 +24,6 @@ Restart Claude Code (or open a new session), then run `/tse-create-process-page`
 
 ## Process page layout
 
-Purpose → When to use it (Trigger, Not for) → Who does it → Before you start → Steps (+ decision points) → 🎥 Walkthrough video → Gotchas → Related links → Change log.
+Document info (team, last updated, video status) → Purpose → Scope (applies when / does not apply to) → Roles and responsibilities → Prerequisites → Procedure (+ decision points) → Walkthrough video → Known issues → References → Revision history.
 
 The live layout comes from the **Process Template (Baseline)** page in Notion. If the template changes, the skill follows the template and tells you that the skill file needs updating.

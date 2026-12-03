@@ -1,6 +1,6 @@
 ---
 name: tse-create-process-page
-description: Add a new process to the TSE Process Library in Notion. Collects the fields of the Process Template (Baseline): title, purpose, trigger, not-for, roles, before-you-start, steps, decision points, walkthrough video, gotchas, related links. Then creates the process page under the library index, which also adds its clickable link to the index's Processes section. Use when the user says /tse-create-process-page, "add a TSE process", "new process page", "document this process in the library", or pastes notes about a TSE process they want written up.
+description: Add a new process to the TSE Process Library in Notion. Collects the fields of the Process Template (Baseline): title, purpose, scope (applies when / does not apply to), roles and responsibilities, prerequisites, procedure, decision points, walkthrough video, known issues, references. Then creates the process page under the library index, which also adds its clickable link to the index's Processes section. Use when the user says /tse-create-process-page, "add a TSE process", "new process page", "document this process in the library", or pastes notes about a TSE process they want written up.
 ---
 
 # TSE process → Notion page
@@ -33,38 +33,42 @@ The Notion tools are deferred. Load them first:
    Option sets (each question needs 2–4 options; "Other" is added automatically for free text):
    - **Title:** options are 2–3 suggested titles if the user gave any hint (args or conversation), otherwise `"How to …" (type it in Other)` and `Cancel`. If they pick Cancel, stop.
    - **Icon:** `Pick one for me`, `No icon`.
-   - **Optional free-text fields** (Not for, Before you start, Decision points, Gotchas, Related links): `Leave empty`, plus `Type in Other` as a hint option.
-   - **Fields from the template's "required" list** (Purpose, Trigger, Steps): `Leave empty for now (template placeholder)`, `Type in Other`.
-   - **Who does it:** `Use default roles (TSE on shift / Shift lead / Escalation contact)`, `Leave empty`, `Type in Other` (format: `Role: responsibility; Role: responsibility`).
+   - **Optional fields** (Does not apply to, Prerequisites, Decision points, Known issues, References): `Leave empty`, plus `Type in Other` as a hint option.
+   - **Required fields** (Purpose, Applies when, Procedure): `Leave empty for now (template placeholder)`, `Type in Other`.
+   - **Roles and responsibilities:** `Use default roles (TSE on shift / Shift lead / Escalation contact)`, `Leave empty`, `Type in Other` (format: `Role: responsibility; Role: responsibility`).
    - **Walkthrough video:** `No video yet (Required placeholder)`, `Type URL in Other`.
 
-   Put the format hint in the question text. For list fields (Steps, Before you start, Gotchas, Related links), say "separate items with `;`".
+   Put the format hint in the question text. For list fields (Prerequisites, Procedure, Known issues, References), say "separate items with `;`".
 
    Rounds:
-   1. Title · Icon · Purpose · Trigger
-   2. Not for · Who does it · Before you start · Steps
-   3. Decision points · Walkthrough video · Gotchas · Related links
+   1. Title · Icon · Purpose · Applies when
+   2. Does not apply to · Roles and responsibilities · Prerequisites · Procedure
+   3. Decision points · Walkthrough video · Known issues · References
 
    If the user gave values up front (args, pasted notes), still ask every question, but offer their value as the first option, labeled `Use: <short value>`.
 
    After round 3, show the assembled draft as a compact table (field → value, or "empty"). Then ask one more `AskUserQuestion`: `Create page` / `Change a field` / `Cancel`. For **Change a field**, ask which field (by question), re-ask only that one, and show the draft again. Don't invent process content. An empty field stays empty.
 
-   **Empty fields in the page:** leave out optional sections that are empty. For empty Purpose, Trigger or Steps, keep the section and put the template's placeholder text in gray (`<span color="gray">…</span>`), so the gap is visible.
+   **Empty fields in the page:**
+   - Purpose, Applies when, Procedure: keep them and use the template's grey placeholder text (`<span color="gray">…</span>`), so the gap is visible.
+   - Does not apply to: drop that row from the Scope table.
+   - Roles, Prerequisites, Known issues, References: leave the whole section out.
+   - Decision points: leave the callout out.
 
    | Field | Required | Notes |
    |---|---|---|
    | Process title | yes | Start with "How to…" or use a verb phrase. No emoji in the title. |
    | Icon | no | One emoji. Pick a fitting one if not given. |
-   | Purpose | yes | 1–2 sentences, plus what goes wrong if it's skipped |
-   | Trigger | yes | What starts the process |
-   | Not for | no | Look-alike cases that use a different process |
-   | Who does it | no | Rows of role → responsibility. Defaults: TSE on shift, Shift lead, Escalation contact (FPMO / Eng) |
-   | Before you start | no | Checklist items (access, info on hand) |
-   | Steps | yes | A numbered list |
+   | Purpose | yes | 1–2 sentences, plus the risk if it's skipped |
+   | Applies when | yes | What starts the process (the trigger) |
+   | Does not apply to | no | Look-alike cases that use a different process |
+   | Roles and responsibilities | no | Rows of role → responsibility. Defaults: TSE on shift, Shift lead, Escalation contact (FPMO / Eng) |
+   | Prerequisites | no | Checklist items (access, info on hand, setup) |
+   | Procedure | yes | A numbered list |
    | Decision points | no | "if X → do Y" / when to escalate |
    | Walkthrough video URL | **required by the standard** | Loom, YouTube, Google Drive, or an uploaded file. If the user doesn't have one yet, create the page with the template's blue "Required" callout in its place and say the page is missing its video. |
-   | Gotchas | no | Bullets |
-   | Related links | no | Other processes (become page mentions) or external URLs |
+   | Known issues | no | Bullets |
+   | References | no | Other processes (become page mentions) or external URLs |
 
    If the user pasted rough notes, draft the fields from them, then show the draft in a short table and ask them to confirm before you create anything.
 
@@ -76,57 +80,115 @@ The Notion tools are deferred. Load them first:
    - `position`: `{"type":"before_content","anchor":"## Templates"}`
    - `icon`: the emoji. `properties.title`: the title.
    - `allow_async`: false
-   - `content`: the body below. Leave out the optional sections that have no input, **except** Walkthrough video, which is always present.
+   - `content`: the body below, following the empty-field rules above. `{today}` is today's date (YYYY-MM-DD). `{video_status}` is `Included` or `Missing`.
 
    ```
-   <table-of-contents color="gray" />
+   <table fit-page-width="true" header-row="false" header-column="true">
+   <colgroup>
+   <col width="200" />
+   <col />
+   </colgroup>
+   <tr>
+   <td>Team</td>
+   <td>Technical Support Engineering (TSE)</td>
+   </tr>
+   <tr>
+   <td>Last updated</td>
+   <td>{today}</td>
+   </tr>
+   <tr>
+   <td>Walkthrough video</td>
+   <td>{video_status}</td>
+   </tr>
+   </table>
 
    ## Purpose
 
    {purpose}
 
-   ## When to use it
+   ## Scope
 
-   - **Trigger:** {trigger}
-   - **Not for:** {not_for}
+   <table fit-page-width="true" header-row="false" header-column="true">
+   <colgroup>
+   <col width="200" />
+   <col />
+   </colgroup>
+   <tr>
+   <td>Applies when</td>
+   <td>{applies_when}</td>
+   </tr>
+   <tr>
+   <td>Does not apply to</td>
+   <td>{does_not_apply_to}</td>
+   </tr>
+   </table>
 
-   ## Who does it
+   ## Roles and responsibilities
 
-   | Role | Responsibility |
-   | --- | --- |
-   | {role} | {responsibility} |
+   <table fit-page-width="true" header-row="true" header-column="false">
+   <colgroup>
+   <col width="200" />
+   <col />
+   </colgroup>
+   <tr>
+   <td>Role</td>
+   <td>Responsibility</td>
+   </tr>
+   <tr>
+   <td>{role}</td>
+   <td>{responsibility}</td>
+   </tr>
+   </table>
 
-   ## Before you start
+   ## Prerequisites
 
    - [ ] {item}
 
-   ## Steps
+   ## Procedure
 
    1. {step}
 
    <callout icon="⚠️" color="yellow_bg">
-   **Decision points:** {decision_points}
+   <b>Decision points:</b> {decision_points}
    </callout>
 
-   ## 🎥 Walkthrough video
+   ## Walkthrough video
 
    <video source="{video_url}">{one-line caption}</video>
 
-   ## Gotchas
+   ## Known issues
 
-   - {gotcha}
+   - {issue}
 
-   ## Related links
+   ## References
 
    - <mention url="{process page url}">{title}</mention>
    - [{label}]({external url})
 
    ---
 
-   <span color="gray">**Change log:** {YYYY-MM-DD} — page created — {who / why}</span>
+   ## Revision history
+
+   <table fit-page-width="true" header-row="true" header-column="false">
+   <colgroup>
+   <col width="140" />
+   <col />
+   <col />
+   </colgroup>
+   <tr>
+   <td>Date</td>
+   <td>Change</td>
+   <td>Who / why</td>
+   </tr>
+   <tr>
+   <td>{today}</td>
+   <td>Page created</td>
+   <td>Via /tse-create-process-page</td>
+   </tr>
+   </table>
    ```
 
-   Before writing anything beyond this skeleton, read `notion://docs/notion-flavored-markdown-spec` (via `notion-fetch`). Don't invent syntax.
+   Table cells are inline only: use `<br />` for line breaks inside a cell. Before writing anything beyond this skeleton, read `notion://docs/notion-flavored-markdown-spec` (via `notion-fetch`). Don't invent syntax.
 
 6. **Verify.** `notion-fetch` the index and confirm that the new page sits under `## Processes`, before `## Templates`. If it landed anywhere else, tell the user. Don't try to move blocks by rewriting the index.
 
